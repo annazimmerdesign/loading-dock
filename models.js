@@ -811,7 +811,7 @@
     const g = new THREE.Group();
     const solid = new THREE.Group();
     g.add(solid);
-    const black = new THREE.MeshLambertMaterial({ color: 0x000000 });
+    const black = new THREE.MeshLambertMaterial({ color: 0xFFFFFF});
     [-0.09, 0.09].forEach((x) => {
       solid.add(cyl(0.07, 0.045, 0.85, black, x, 0.425, 0, 16));
       solid.add(box(0.08, 0.04, 0.2, black, x, 0.02, 0.04));
