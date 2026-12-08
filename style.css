@@ -82,3 +82,5 @@ button:hover { background: #343434; }
 body.dev #editBtn { display: none; }
 
 button:disabled { opacity: 0.4; cursor: default; }
+
+section[hidden] { display: none; }

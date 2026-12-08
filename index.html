@@ -59,15 +59,15 @@
       </section>
 
       <section>
-        <h2>Panels (photo walls)</h2>
+        <h2>Photo rooms</h2>
         <ul id="panels" class="list"></ul>
         <label class="file"
-          >Image for selected panel
+          >Photo for selected room
           <input type="file" id="panelFile" accept="image/*" disabled />
         </label>
         <p class="hint" id="panelHint">
-          Select a panel first. After choosing an image, put a copy of the file
-          in the photos folder with the same name, then save the layout.
+          Select a room first. After choosing a photo, put a copy of the file in
+          the photos folder with the same name, then save the layout.
         </p>
       </section>
 
@@ -120,6 +120,81 @@
           <button id="resetItem">Reset this</button>
         </div>
         <button id="resetAll">Reset everything to saved layout</button>
+      </section>
+
+      <section id="roomSec" hidden>
+        <h2>Room from photo</h2>
+        <p class="hint">
+          The photo is wrapped onto a box. Set the four edges to the outline of
+          the back wall in the photo, and the width to its real size in metres.
+          "Go to it" stands you where the photo was taken.
+        </p>
+        <label
+          >Back wall width (m) <output id="oRWm">5.60</output>
+          <input
+            type="range"
+            id="rWm"
+            min="2"
+            max="14"
+            step="0.05"
+            value="5.6"
+          />
+        </label>
+        <label
+          >Photo field of view <output id="oRFov">90</output>
+          <input
+            type="range"
+            id="rFov"
+            min="50"
+            max="130"
+            step="1"
+            value="90"
+          />
+        </label>
+        <label
+          >Back wall, left edge <output id="oRL">0.300</output>
+          <input
+            type="range"
+            id="rL"
+            min="0"
+            max="0.95"
+            step="0.001"
+            value="0.3"
+          />
+        </label>
+        <label
+          >Back wall, top edge <output id="oRT">0.370</output>
+          <input
+            type="range"
+            id="rT"
+            min="0"
+            max="0.95"
+            step="0.001"
+            value="0.37"
+          />
+        </label>
+        <label
+          >Back wall, right edge <output id="oRR">0.670</output>
+          <input
+            type="range"
+            id="rR"
+            min="0.05"
+            max="1"
+            step="0.001"
+            value="0.67"
+          />
+        </label>
+        <label
+          >Back wall, bottom edge <output id="oRB">0.650</output>
+          <input
+            type="range"
+            id="rB"
+            min="0.05"
+            max="1"
+            step="0.001"
+            value="0.65"
+          />
+        </label>
       </section>
 
       <section>

@@ -17,38 +17,33 @@
 
   /* ---------- default layout (used when layout.js is empty) ---------- */
 
-  const PANEL_DEFS = [
-    { id: 'dock-back', label: 'Dock: back wall', tint: '#7d3a30' },
-    { id: 'dock-left', label: 'Dock: left wall', tint: '#6e4a3a' },
-    { id: 'dock-right', label: 'Dock: right wall', tint: '#6e4a3a' },
-    { id: 'studio-back', label: 'Studio: back wall', tint: '#5d6068' },
-    { id: 'studio-left', label: 'Studio: left wall', tint: '#4f5259' },
-    { id: 'studio-right', label: 'Studio: right wall', tint: '#4f5259' }
+  // Each "room" is a photo wrapped onto a simple box (back wall, side walls, floor, ceiling),
+  // so the single wide-angle photo reads as a space you can step into.
+  // rect = the back wall's outline in the photo, as fractions of its width and height: [left, top, right, bottom].
+  const ROOM_DEFS = [
+    { id: 'dock-room', label: 'Dock room (photo)', tint: '#7d3a30', imgW: 1024, imgH: 768 },
+    { id: 'studio-room', label: 'Studio room (photo)', tint: '#5d6068', imgW: 1600, imgH: 1200 }
   ];
 
   const DEFAULT = {
     items: {
-      gaffney: { x: -3.3, y: 0, z: -3.5, s: 1, ry: 0, v: true },
-      drozd: { x: -1.6, y: 0, z: 0.2, s: 1, ry: 0, v: true },
-      stolen: { x: 0.2, y: 0, z: -3.4, s: 1, ry: 0, v: true },
-      sg: { x: 3.2, y: 0, z: -3.5, s: 1, ry: 0, v: true },
-      photo: { x: -4.4, y: 0, z: 0.5, s: 1, ry: 1.571, v: true },
-      sucari: { x: 2.0, y: 0, z: 1.8, s: 1, ry: 0, v: true },
-      lamp: { x: 0.8, y: 0, z: 0.8, s: 1, ry: 0, v: true },
-      shelf: { x: 4.3, y: 0, z: -0.5, s: 1, ry: -1.571, v: true },
-      reception: { x: 17, y: 0, z: -2.8, s: 1, ry: 0, v: true },
-      figure: { x: 2.9, y: 0, z: 2.4, s: 1, ry: 0, v: true },
-      'dock-back': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, w: 9.33, h: 7.0, image: 'photos/dock-back.jpg' },
-      'dock-left': { x: -4.65, y: 0, z: 0.4, s: 1, ry: 1.571, v: true, w: 8.72, h: 6.54, image: 'photos/dock-left.jpg' },
-      'dock-right': { x: 4.65, y: 0, z: 0.4, s: 1, ry: -1.571, v: true, w: 8.89, h: 6.67, image: 'photos/dock-right.jpg' },
-      'studio-back': { x: 17, y: 0, z: -4, s: 1, ry: 0, v: true, w: 7.89, h: 5.92, image: 'photos/studio-back.jpg' },
-      'studio-left': { x: 14.25, y: 0, z: -1.2, s: 1, ry: 1.571, v: false, w: 5.65, h: 3.7, image: 'photos/studio-left.jpg' },
-      'studio-right': { x: 19.75, y: 0, z: -1.2, s: 1, ry: -1.571, v: false, w: 5.45, h: 3.7, image: 'photos/studio-right.jpg' }
+      gaffney: { x: -1.9, y: 0, z: -3.55, s: 0.8, ry: 0, v: true },
+      drozd: { x: 0, y: 0, z: -1.6, s: 0.65, ry: 0, v: true },
+      stolen: { x: 0.15, y: 0, z: -3.45, s: 0.7, ry: 0, v: true },
+      sg: { x: 2.0, y: 0, z: -3.55, s: 0.65, ry: 0, v: true },
+      photo: { x: -2.4, y: 0, z: -1.6, s: 0.75, ry: 1.571, v: true },
+      sucari: { x: -1.2, y: 0, z: -0.4, s: 0.8, ry: 0, v: true },
+      lamp: { x: 1.2, y: 0, z: -0.8, s: 0.75, ry: 0, v: true },
+      shelf: { x: 2.4, y: 0, z: -1.6, s: 0.75, ry: -1.571, v: true },
+      reception: { x: 17, y: 0, z: -1.8, s: 1, ry: 0, v: true },
+      figure: { x: 0.2, y: 0, z: -0.3, s: 1, ry: 0, v: true },
+      'dock-room': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, image: 'photos/dock-back.jpg', wm: 5.6, hfov: 90, rect: [0.305, 0.368, 0.674, 0.648] },
+      'studio-room': { x: 17, y: 0, z: -4, s: 1, ry: 0, v: true, image: 'photos/studio-back.jpg', wm: 7.2, hfov: 90, rect: [0.327, 0.371, 0.678, 0.621] }
     },
     viewpoints: [
-      { name: 'The dock, from the street', pos: [0, 1.6, 4.2], yaw: 0, pitch: 0 },
-      { name: 'The dock, from the left', pos: [-3.4, 1.6, 3.8], yaw: -0.75, pitch: 0 },
-      { name: 'The studio', pos: [17, 1.6, 1.2], yaw: 0, pitch: 0 }
+      { name: 'The dock, from the street', pos: [0.163, 1.689, 3.585], yaw: 0, pitch: 0 },
+      { name: 'The dock, from the left', pos: [-2.1, 1.6, 2.6], yaw: -0.45, pitch: 0 },
+      { name: 'The studio', pos: [16.949, 1.858, 6.249], yaw: 0, pitch: 0 }
     ],
     light: { sunAz: 30, shadow: 0.5, cards: true }
   };
@@ -106,7 +101,7 @@
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   const sc = sun.shadow.camera;
-  sc.left = -26; sc.right = 26; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60;
+  sc.left = -16; sc.right = 16; sc.top = 11; sc.bottom = -11; sc.near = 1; sc.far = 60;
   sc.updateProjectionMatrix();
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
@@ -125,6 +120,7 @@
     );
     sun.intensity = 1.1 * light.shadow;
     hemi.intensity = 1.3 - 0.6 * light.shadow;
+    items.forEach((it) => { if (it.shadow) it.shadow.material.opacity = 0.55 * light.shadow; });
   }
 
   const floor = new THREE.Mesh(
@@ -156,6 +152,7 @@
         it.pickables.push(o);
       }
     });
+    if (it.kind === 'room') it.pickables = [];   // rooms are selected from the list, so dragging on a wall just looks around
     scene.add(group);
     items.push(it);
   }
@@ -164,40 +161,108 @@
     register({ id: w.id, label: w.label, kind: 'work' }, w.build(), false);
   });
 
-  PANEL_DEFS.forEach((p) => {
+  ROOM_DEFS.forEach((p) => {
     const g = new THREE.Group();
     const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
+      new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ map: M.placeholderTex(p.label, p.tint), side: THREE.DoubleSide })
     );
     g.add(mesh);
-    const it = { id: p.id, label: p.label, kind: 'panel', mesh: mesh, w: 8, h: 4, image: null, placeholder: mesh.material.map };
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.3 }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.receiveShadow = true;
+    g.add(shadow);
+    const it = {
+      id: p.id, label: p.label, kind: 'room', mesh: mesh, shadow: shadow, image: null,
+      placeholder: mesh.material.map, imgW: p.imgW, imgH: p.imgH,
+      room: { wm: 5.6, hfov: 90, rect: [0.3, 0.37, 0.67, 0.65] }
+    };
     register(it, g, true);
   });
 
   function byId(id) { return items.find((i) => i.id === id); }
 
-  function sizePanel(it) {
-    it.mesh.scale.set(it.w, it.h, 1);
-    it.mesh.position.y = it.h / 2;
+  /* ---- photo room geometry: the photo is projected onto a box seen from the camera that took it ---- */
+
+  function roomParams(it) {
+    const P = it.room, W = it.imgW, H = it.imgH;
+    const fpx = (W / 2) / Math.tan(P.hfov * D2R / 2);
+    const cx = W / 2, cy = H / 2;
+    const x0 = P.rect[0] * W, y0 = P.rect[1] * H, x1 = P.rect[2] * W, y1 = P.rect[3] * H;
+    const d = fpx * P.wm / Math.max(1, x1 - x0);
+    const k = d / fpx;
+    const xl = (x0 - cx) * k, xr = (x1 - cx) * k, yt = (cy - y0) * k, yb = (cy - y1) * k;
+    const h0 = -yb;
+    const zl = xl < 0 ? fpx * (-xl) / cx : 0.5;
+    const zr = xr > 0 ? fpx * xr / (W - cx) : 0.5;
+    const zf = fpx * h0 / (H - cy);
+    const zc = yt > 0 ? fpx * yt / cy : 0.5;
+    const zn = Math.min(d - 0.5, Math.max(zl, zr, zf, zc, 0.4));
+    return { fpx: fpx, cx: cx, cy: cy, W: W, H: H, d: d, xl: xl, xr: xr, yt: yt, yb: yb, xc: (xl + xr) / 2, h0: h0, zn: zn };
+  }
+
+  function roomGeometry(R) {
+    const N = 12, pos = [], uv = [], idx = [];
+    function face(fn) {
+      const base = pos.length / 3;
+      for (let i = 0; i <= N; i++) {
+        for (let j = 0; j <= N; j++) {
+          const q = fn(i / N, j / N);
+          pos.push(q[0] - R.xc, q[1] + R.h0, R.d - q[2]);
+          uv.push((R.cx + R.fpx * q[0] / q[2]) / R.W, 1 - (R.cy - R.fpx * q[1] / q[2]) / R.H);
+        }
+      }
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          const a = base + i * (N + 1) + j, b = a + 1, c = a + N + 1, e = c + 1;
+          idx.push(a, b, c, b, e, c);
+        }
+      }
+    }
+    const zs = (t) => R.d + (R.zn - R.d) * t;
+    const xs = (s) => R.xl + (R.xr - R.xl) * s;
+    const ys = (t) => R.yb + (R.yt - R.yb) * t;
+    face((s, t) => [xs(s), ys(t), R.d]);        // back wall
+    face((s, t) => [R.xl, ys(t), zs(s)]);       // left wall
+    face((s, t) => [R.xr, ys(t), zs(s)]);       // right wall
+    face((s, t) => [xs(s), R.yb, zs(t)]);       // floor
+    face((s, t) => [xs(s), R.yt, zs(t)]);       // ceiling
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  }
+
+  function rebuildRoom(it) {
+    const P = it.room;
+    P.rect[0] = Math.min(P.rect[0], P.rect[2] - 0.05);
+    P.rect[1] = Math.min(P.rect[1], P.rect[3] - 0.05);
+    const R = roomParams(it);
+    it.R = R;
+    it.mesh.geometry.dispose();
+    it.mesh.geometry = roomGeometry(R);
+    it.shadow.geometry.dispose();
+    it.shadow.geometry = new THREE.PlaneGeometry(R.xr - R.xl, Math.max(0.5, R.d - R.zn));
+    it.shadow.position.set(0, 0.004, (R.d - R.zn) / 2);
+    it.walk = { x0: R.xl - R.xc + 0.3, x1: R.xr - R.xc - 0.3, z0: 0.5, z1: R.d };
+    it.camLocal = { x: -R.xc, y: R.h0, z: R.d };
   }
 
   const localPreview = {};   // 'photos/name.jpg' -> blob URL, for images chosen this session
 
-  function setPanelImage(it, src, fitAspect) {
+  function setRoomImage(it, src) {
     if (!src) return;
     loader.load(src, (t) => {
       t.encoding = THREE.sRGBEncoding;
       t.anisotropy = 8;
       it.mesh.material.map = t;
       it.mesh.material.needsUpdate = true;
-      if (fitAspect && t.image && t.image.width) {
-        it.h = Math.round(it.w * t.image.height / t.image.width * 100) / 100;
-        sizePanel(it);
-        if (selected === it) syncSelectedUI();
-        saveDraft();
-        commitHistory(true);
+      if (t.image && t.image.width && (t.image.width !== it.imgW || t.image.height !== it.imgH)) {
+        it.imgW = t.image.width; it.imgH = t.image.height;
+        rebuildRoom(it);
       }
+      if (selected === it) syncSelectedUI();
     }, undefined, () => { console.warn('Could not load', src); });
   }
 
@@ -206,11 +271,11 @@
     it.group.scale.setScalar(st.s);
     it.group.rotation.set(0, st.ry, 0);
     it.group.visible = !!st.v;
-    if (it.kind === 'panel') {
-      it.w = st.w; it.h = st.h;
-      sizePanel(it);
+    if (it.kind === 'room') {
+      it.room = { wm: st.wm, hfov: st.hfov, rect: st.rect.slice() };
+      rebuildRoom(it);
       if (loadImages) {
-        if (st.image && !isFile) setPanelImage(it, st.image, false);
+        if (st.image && !isFile) setRoomImage(it, st.image);
         it.image = st.image || null;
       }
     }
@@ -231,7 +296,7 @@
     items.forEach((it) => {
       const g = it.group;
       const st = { x: round(g.position.x), y: round(g.position.y), z: round(g.position.z), s: round(g.scale.x), ry: round(g.rotation.y), v: g.visible };
-      if (it.kind === 'panel') { st.w = round(it.w); st.h = round(it.h); st.image = it.image || null; }
+      if (it.kind === 'room') { st.image = it.image || null; st.wm = round(it.room.wm); st.hfov = round(it.room.hfov); st.rect = it.room.rect.map(round); }
       out.items[it.id] = st;
     });
     return out;
@@ -298,11 +363,11 @@
     items.forEach((it) => {
       const st = stateFor(it.id, d);
       applyItem(it, st, false);
-      if (it.kind === 'panel') {
+      if (it.kind === 'room') {
         const img = st.image || null;
         if (img !== it.image) {
           if (!img) { it.mesh.material.map = it.placeholder; it.mesh.material.needsUpdate = true; }
-          else setPanelImage(it, localPreview[img] || img, false);
+          else setRoomImage(it, localPreview[img] || img);
           it.image = img;
         }
       }
@@ -368,6 +433,18 @@
     showName('View ' + (i + 1) + ' set');
   }
 
+  // You can walk anywhere inside the photo rooms; with no room showing, anywhere within BOUNDS.
+  function walkable(x, z) {
+    const rooms = items.filter((i) => i.kind === 'room' && i.group.visible && i.walk);
+    if (!rooms.length) return x >= BOUNDS.x0 && x <= BOUNDS.x1 && z >= BOUNDS.z0 && z <= BOUNDS.z1;
+    return rooms.some((r) => {
+      const g = r.group, s = g.scale.x, dx = x - g.position.x, dz = z - g.position.z;
+      const c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y);
+      const lx = (dx * c - dz * sn) / s, lz = (dx * sn + dz * c) / s;
+      return lx >= r.walk.x0 && lx <= r.walk.x1 && lz >= r.walk.z0 && lz <= r.walk.z1;
+    });
+  }
+
   function stepCamera(dt) {
     if (tween) {
       const k = Math.min(1, (performance.now() - tween.t0) / tween.dur);
@@ -389,11 +466,12 @@
     if (f || r) {
       tween = null;
       const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 2.0) * dt;
-      cam.x += (-Math.sin(cam.yaw) * f + Math.cos(cam.yaw) * r) * sp;
-      cam.z += (-Math.cos(cam.yaw) * f - Math.sin(cam.yaw) * r) * sp;
+      const nx = cam.x + (-Math.sin(cam.yaw) * f + Math.cos(cam.yaw) * r) * sp;
+      const nz = cam.z + (-Math.cos(cam.yaw) * f - Math.sin(cam.yaw) * r) * sp;
+      if (!walkable(cam.x, cam.z) || walkable(nx, nz)) { cam.x = nx; cam.z = nz; }
+      else if (walkable(nx, cam.z)) cam.x = nx;
+      else if (walkable(cam.x, nz)) cam.z = nz;
     }
-    cam.x = Math.min(BOUNDS.x1, Math.max(BOUNDS.x0, cam.x));
-    cam.z = Math.min(BOUNDS.z1, Math.max(BOUNDS.z0, cam.z));
     applyCamera();
   }
 
@@ -410,10 +488,12 @@
     const it = selected;
     items.forEach((x) => x.row && x.row.classList.toggle('selected', x === it));
     $('selName').textContent = it ? it.label.split(':')[0] : 'none';
-    $('panelFile').disabled = !(it && it.kind === 'panel');
-    $('panelHint').textContent = it && it.kind === 'panel'
-      ? (it.image ? 'Image: ' + it.image + '. Make sure that file is in the photos folder.' : 'No image yet. After choosing one, put a copy in the photos folder with the same name, then save the layout.')
-      : 'Select a panel first. After choosing an image, put a copy of the file in the photos folder with the same name, then save the layout.';
+    $('panelFile').disabled = !(it && it.kind === 'room');
+    $('panelHint').textContent = it && it.kind === 'room'
+      ? (it.image ? 'Photo: ' + it.image + '. Make sure that file is in the photos folder.' : 'No photo yet. After choosing one, put a copy in the photos folder with the same name, then save the layout.')
+      : 'Select a room first. After choosing a photo, put a copy of the file in the photos folder with the same name, then save the layout.';
+    $('roomSec').hidden = !(it && it.kind === 'room');
+    if (it && it.kind === 'room') syncRoomUI(it);
     if (it) {
       $('sScale').value = it.group.scale.x;
       $('sRot').value = Math.round(it.group.rotation.y / D2R);
@@ -446,7 +526,7 @@
       ul.appendChild(li);
     });
   }
-  buildList('panels', 'panel');
+  buildList('panels', 'room');
   buildList('works', 'work');
 
   function syncChecks() { items.forEach((it) => { if (it.cb) it.cb.checked = it.group.visible; }); }
@@ -482,8 +562,18 @@
   $('focus').addEventListener('click', () => {
     if (!selected) return;
     const g = selected.group;
-    const dist = selected.kind === 'panel' ? Math.max(4, selected.w * g.scale.x * 0.65) : 4.5;
     const ry = g.rotation.y;
+    if (selected.kind === 'room' && selected.camLocal) {
+      // go to where the photo was taken
+      const c = selected.camLocal, sc2 = g.scale.x, co = Math.cos(ry), si = Math.sin(ry);
+      tween = {
+        t0: performance.now(), dur: 900, from: Object.assign({}, cam),
+        to: { x: g.position.x + (c.x * co + c.z * si) * sc2, y: c.y * sc2, z: g.position.z + (-c.x * si + c.z * co) * sc2, yaw: ry, pitch: 0 },
+        dyaw: Math.atan2(Math.sin(ry - cam.yaw), Math.cos(ry - cam.yaw))
+      };
+      return;
+    }
+    const dist = 4.5;
     tween = {
       t0: performance.now(), dur: 900, from: Object.assign({}, cam),
       to: { x: g.position.x + Math.sin(ry) * dist, y: 1.6, z: g.position.z + Math.cos(ry) * dist, yaw: ry, pitch: 0 },
@@ -493,11 +583,11 @@
 
   $('panelFile').addEventListener('change', (e) => {
     const f = e.target.files[0];
-    if (!f || !selected || selected.kind !== 'panel') return;
+    if (!f || !selected || selected.kind !== 'room') return;
     const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '-');
     const url = URL.createObjectURL(f);
     localPreview['photos/' + safe] = url;
-    setPanelImage(selected, url, true);
+    setRoomImage(selected, url);
     selected.image = 'photos/' + safe;
     syncSelectedUI();
     saveDraft();
@@ -507,6 +597,31 @@
 
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => goTo(parseInt(b.dataset.go, 10))));
   document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => setViewpoint(parseInt(b.dataset.set, 10))));
+
+  /* ---- room (photo box) sliders ---- */
+
+  const ROOM_CTRL = [
+    { id: 'rWm', out: 'oRWm', get: (r) => r.wm, set: (r, v) => { r.wm = v; }, d: 2 },
+    { id: 'rFov', out: 'oRFov', get: (r) => r.hfov, set: (r, v) => { r.hfov = v; }, d: 0 },
+    { id: 'rL', out: 'oRL', get: (r) => r.rect[0], set: (r, v) => { r.rect[0] = v; }, d: 3 },
+    { id: 'rT', out: 'oRT', get: (r) => r.rect[1], set: (r, v) => { r.rect[1] = v; }, d: 3 },
+    { id: 'rR', out: 'oRR', get: (r) => r.rect[2], set: (r, v) => { r.rect[2] = v; }, d: 3 },
+    { id: 'rB', out: 'oRB', get: (r) => r.rect[3], set: (r, v) => { r.rect[3] = v; }, d: 3 }
+  ];
+
+  function syncRoomUI(it) {
+    ROOM_CTRL.forEach((c) => { $(c.id).value = c.get(it.room); setOut(c.out, c.get(it.room), c.d); });
+  }
+
+  ROOM_CTRL.forEach((c) => {
+    $(c.id).addEventListener('input', (e) => {
+      if (!selected || selected.kind !== 'room') return;
+      c.set(selected.room, parseFloat(e.target.value));
+      rebuildRoom(selected);
+      setOut(c.out, e.target.value, c.d);
+      scheduleSave();
+    });
+  });
 
   function syncLightUI() {
     $('sSun').value = light.sunAz; setOut('oSun', light.sunAz, 0);
@@ -719,6 +834,7 @@
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     stepCamera(dt);
+    floor.visible = !items.some((i) => i.kind === 'room' && i.group.visible);
     if (devMode && selected && selected.group.visible) {
       selBox.setFromObject(selected.group.userData.bounds || selected.group);
       selBox.visible = true;
