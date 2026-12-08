@@ -1,0 +1,592 @@
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const M = window.DockModels;
+  const params = new URLSearchParams(location.search);
+  const isFile = location.protocol === 'file:';
+  const DRAFT_KEY = 'dockWalkthroughDraft.v1';
+  const D2R = Math.PI / 180;
+
+  /* ---------- default layout (used when layout.js is empty) ---------- */
+
+  const PANEL_DEFS = [
+    { id: 'dock-back', label: 'Dock: back wall', tint: '#7d3a30' },
+    { id: 'dock-left', label: 'Dock: left wall', tint: '#6e4a3a' },
+    { id: 'dock-right', label: 'Dock: right wall', tint: '#6e4a3a' },
+    { id: 'studio-back', label: 'Studio: back wall', tint: '#5d6068' },
+    { id: 'studio-left', label: 'Studio: left wall', tint: '#4f5259' },
+    { id: 'studio-right', label: 'Studio: right wall', tint: '#4f5259' }
+  ];
+
+  const DEFAULT = {
+    items: {
+      gaffney: { x: -5.2, y: 0, z: -3.4, s: 1, ry: 0, v: true },
+      drozd: { x: -2.3, y: 0, z: -1.6, s: 1, ry: 0, v: true },
+      stolen: { x: 1.0, y: 0, z: -3.2, s: 1, ry: 0, v: true },
+      sg: { x: 3.6, y: 0, z: -3.3, s: 1, ry: 0, v: true },
+      photo: { x: -6.4, y: 0, z: 0.5, s: 1, ry: Math.PI / 2, v: true },
+      sucari: { x: 2.2, y: 0, z: 0.6, s: 1, ry: 0, v: true },
+      lamp: { x: -0.6, y: 0, z: 0.2, s: 1, ry: 0, v: true },
+      shelf: { x: 6.0, y: 0, z: -3.4, s: 1, ry: 0, v: true },
+      reception: { x: 19.5, y: 0, z: -2.6, s: 1, ry: 0, v: true },
+      figure: { x: 3.8, y: 0, z: 3.0, s: 1, ry: 0, v: true },
+      'dock-back': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, w: 14, h: 4.2, image: null },
+      'dock-left': { x: -7, y: 0, z: 0, s: 1, ry: Math.PI / 2, v: true, w: 8, h: 4.2, image: null },
+      'dock-right': { x: 7, y: 0, z: 0, s: 1, ry: -Math.PI / 2, v: true, w: 8, h: 4.2, image: null },
+      'studio-back': { x: 20, y: 0, z: -4, s: 1, ry: 0, v: true, w: 10, h: 3.2, image: null },
+      'studio-left': { x: 15, y: 0, z: 0, s: 1, ry: Math.PI / 2, v: true, w: 8, h: 3.2, image: null },
+      'studio-right': { x: 25, y: 0, z: 0, s: 1, ry: -Math.PI / 2, v: true, w: 8, h: 3.2, image: null }
+    },
+    viewpoints: [
+      { name: 'The dock, from the street', pos: [0, 1.6, 8], yaw: 0, pitch: 0 },
+      { name: 'The dock, from the left', pos: [-6, 1.6, 5], yaw: -0.93, pitch: 0 },
+      { name: 'The studio', pos: [20, 1.6, 7], yaw: 0, pitch: 0 }
+    ],
+    light: { sunAz: 30, shadow: 0.5, cards: true }
+  };
+
+  const BOUNDS = { x0: -9, x1: 28, z0: -7, z1: 11 };
+
+  /* ---------- layout sources ---------- */
+
+  function readDraft() {
+    try { const t = localStorage.getItem(DRAFT_KEY); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+  }
+  const published = (window.DOCK_LAYOUT && typeof window.DOCK_LAYOUT === 'object') ? window.DOCK_LAYOUT : null;
+
+  let devMode = params.has('dev');
+  let usingDraft = false;
+  let source = published;
+  if (devMode) {
+    const d = readDraft();
+    if (d) { source = d; usingDraft = true; }
+  }
+  document.body.className = devMode ? 'dev' : 'view';
+
+  function stateFor(id, src) {
+    return Object.assign({}, DEFAULT.items[id], (src && src.items && src.items[id]) || {});
+  }
+  function viewpointsFor(src) {
+    return (src && src.viewpoints && src.viewpoints.length === 3) ? src.viewpoints : DEFAULT.viewpoints;
+  }
+  function lightFor(src) {
+    return Object.assign({}, DEFAULT.light, (src && src.light) || {});
+  }
+
+  /* ---------- renderer, scene, camera ---------- */
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  $('stage').appendChild(renderer.domElement);
+  const canvas = renderer.domElement;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1d1c1b);
+
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.05, 300);
+  camera.rotation.order = 'YXZ';
+  const cam = { x: 0, y: 1.6, z: 8, yaw: 0, pitch: 0 };
+
+  function applyCamera() {
+    camera.position.set(cam.x, cam.y, cam.z);
+    camera.rotation.set(cam.pitch, cam.yaw, 0);
+  }
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.0);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff4e6, 0.55);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  const sc = sun.shadow.camera;
+  sc.left = -26; sc.right = 26; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60;
+  sc.updateProjectionMatrix();
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  sun.target.position.set(10, 0, 0);
+  scene.add(sun);
+  scene.add(sun.target);
+
+  const light = lightFor(source);
+
+  function updateLight() {
+    const az = light.sunAz * D2R, el = 55 * D2R;
+    sun.position.set(
+      10 + Math.sin(az) * 12 * Math.cos(el),
+      Math.sin(el) * 12,
+      Math.cos(az) * 12 * Math.cos(el)
+    );
+    sun.intensity = 1.1 * light.shadow;
+    hemi.intensity = 1.3 - 0.6 * light.shadow;
+  }
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160),
+    new THREE.MeshStandardMaterial({ map: M.concreteTex(), roughness: 1 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(80, 80, 0xffffff, 0xffffff);
+  grid.position.y = 0.003;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.18;
+  grid.visible = false;
+  scene.add(grid);
+
+  /* ---------- items: works and photo panels ---------- */
+
+  const items = [];
+  const loader = new THREE.TextureLoader();
+
+  function register(it, group, isPanel) {
+    it.group = group;
+    it.pickables = [];
+    group.traverse((o) => {
+      if (o.isMesh) {
+        if (!isPanel) o.castShadow = !(o.material && o.material.isMeshBasicMaterial) && !o.userData.noShadow;
+        it.pickables.push(o);
+      }
+    });
+    scene.add(group);
+    items.push(it);
+  }
+
+  M.works.forEach((w) => {
+    register({ id: w.id, label: w.label, kind: 'work' }, w.build(), false);
+  });
+
+  PANEL_DEFS.forEach((p) => {
+    const g = new THREE.Group();
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: M.placeholderTex(p.label, p.tint), side: THREE.DoubleSide })
+    );
+    g.add(mesh);
+    const it = { id: p.id, label: p.label, kind: 'panel', mesh: mesh, w: 8, h: 4, image: null };
+    register(it, g, true);
+  });
+
+  function byId(id) { return items.find((i) => i.id === id); }
+
+  function sizePanel(it) {
+    it.mesh.scale.set(it.w, it.h, 1);
+    it.mesh.position.y = it.h / 2;
+  }
+
+  function setPanelImage(it, src, fitAspect) {
+    it.image = src;
+    if (!src) return;
+    loader.load(src, (t) => {
+      t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = 8;
+      it.mesh.material.map = t;
+      it.mesh.material.needsUpdate = true;
+      if (fitAspect && t.image && t.image.width) {
+        it.h = Math.round(it.w * t.image.height / t.image.width * 100) / 100;
+        sizePanel(it);
+        if (selected === it) syncSelectedUI();
+        scheduleSave();
+      }
+    }, undefined, () => { console.warn('Could not load', src); });
+  }
+
+  function applyItem(it, st, loadImages) {
+    it.group.position.set(st.x, st.y, st.z);
+    it.group.scale.setScalar(st.s);
+    it.group.rotation.set(0, st.ry, 0);
+    it.group.visible = !!st.v;
+    if (it.kind === 'panel') {
+      it.w = st.w; it.h = st.h;
+      sizePanel(it);
+      if (loadImages) {
+        if (st.image && !isFile) setPanelImage(it, st.image, false);
+        else if (st.image && isFile) { it.image = st.image; }
+        else it.image = null;
+      }
+    }
+  }
+
+  function applyLayout(src, loadImages) {
+    items.forEach((it) => applyItem(it, stateFor(it.id, src), loadImages));
+    const lt = lightFor(src);
+    light.sunAz = lt.sunAz; light.shadow = lt.shadow; light.cards = lt.cards;
+    updateLight(); applyCards();
+    vps = JSON.parse(JSON.stringify(viewpointsFor(src)));
+  }
+
+  function round(n) { return Math.round(n * 1000) / 1000; }
+
+  function currentLayout() {
+    const out = { version: 1, items: {}, viewpoints: vps, light: { sunAz: light.sunAz, shadow: light.shadow, cards: light.cards } };
+    items.forEach((it) => {
+      const g = it.group;
+      const st = { x: round(g.position.x), y: round(g.position.y), z: round(g.position.z), s: round(g.scale.x), ry: round(g.rotation.y), v: g.visible };
+      if (it.kind === 'panel') { st.w = round(it.w); st.h = round(it.h); st.image = it.image || null; }
+      out.items[it.id] = st;
+    });
+    return out;
+  }
+
+  function applyCards() {
+    items.forEach((it) => it.group.traverse((o) => { if (o.userData && o.userData.isPlacard) o.visible = !!light.cards; }));
+  }
+
+  let vps = JSON.parse(JSON.stringify(viewpointsFor(source)));
+  applyLayout(source, true);
+
+  /* ---------- autosave (dev mode only) ---------- */
+
+  let saveTimer = null;
+  function scheduleSave() {
+    if (!devMode) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(currentLayout()));
+        $('draftNote').textContent = 'Draft autosaved in this browser.';
+      } catch (e) {
+        $('draftNote').textContent = 'Could not autosave (browser storage blocked). Use Save layout.';
+      }
+    }, 400);
+  }
+
+  /* ---------- camera movement and viewpoints ---------- */
+
+  const keys = {};
+  let tween = null;
+
+  function goTo(i, instant) {
+    const v = vps[i];
+    if (!v) return;
+    const to = { x: v.pos[0], y: v.pos[1], z: v.pos[2], yaw: v.yaw, pitch: v.pitch };
+    if (instant) { Object.assign(cam, to); applyCamera(); }
+    else {
+      let dy = to.yaw - cam.yaw;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      tween = { t0: performance.now(), dur: 1100, from: Object.assign({}, cam), to: to, dyaw: dy };
+    }
+    showName(v.name);
+  }
+
+  let nameTimer = null;
+  function showName(text) {
+    const el = $('vpName');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function setViewpoint(i) {
+    vps[i] = { name: vps[i].name, pos: [round(cam.x), round(cam.y), round(cam.z)], yaw: round(cam.yaw), pitch: round(cam.pitch) };
+    scheduleSave();
+    showName('View ' + (i + 1) + ' set');
+  }
+
+  function stepCamera(dt) {
+    if (tween) {
+      const k = Math.min(1, (performance.now() - tween.t0) / tween.dur);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      cam.x = tween.from.x + (tween.to.x - tween.from.x) * e;
+      cam.y = tween.from.y + (tween.to.y - tween.from.y) * e;
+      cam.z = tween.from.z + (tween.to.z - tween.from.z) * e;
+      cam.yaw = tween.from.yaw + tween.dyaw * e;
+      cam.pitch = tween.from.pitch + (tween.to.pitch - tween.from.pitch) * e;
+      if (k >= 1) tween = null;
+    }
+    let f = 0, r = 0;
+    if (keys.KeyW || keys.ArrowUp) f += 1;
+    if (keys.KeyS || keys.ArrowDown) f -= 1;
+    if (keys.KeyD) r += 1;
+    if (keys.KeyA) r -= 1;
+    if (keys.ArrowRight) cam.yaw -= 1.6 * dt;
+    if (keys.ArrowLeft) cam.yaw += 1.6 * dt;
+    if (f || r) {
+      tween = null;
+      const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.5 : 2.0) * dt;
+      cam.x += (-Math.sin(cam.yaw) * f + Math.cos(cam.yaw) * r) * sp;
+      cam.z += (-Math.cos(cam.yaw) * f - Math.sin(cam.yaw) * r) * sp;
+    }
+    cam.x = Math.min(BOUNDS.x1, Math.max(BOUNDS.x0, cam.x));
+    cam.z = Math.min(BOUNDS.z1, Math.max(BOUNDS.z0, cam.z));
+    applyCamera();
+  }
+
+  /* ---------- selection and dev panel ---------- */
+
+  let selected = null;
+  const selBox = new THREE.BoxHelper(new THREE.Object3D(), 0xffd400);
+  selBox.visible = false;
+  scene.add(selBox);
+
+  function setOut(id, v, d) { $(id).textContent = Number(v).toFixed(d); }
+
+  function syncSelectedUI() {
+    const it = selected;
+    items.forEach((x) => x.row && x.row.classList.toggle('selected', x === it));
+    $('selName').textContent = it ? it.label.split(':')[0] : 'none';
+    $('panelFile').disabled = !(it && it.kind === 'panel');
+    $('panelHint').textContent = it && it.kind === 'panel'
+      ? (it.image ? 'Image: ' + it.image + '. Make sure that file is in the photos folder.' : 'No image yet. After choosing one, put a copy in the photos folder with the same name, then save the layout.')
+      : 'Select a panel first. After choosing an image, put a copy of the file in the photos folder with the same name, then save the layout.';
+    if (it) {
+      $('sScale').value = it.group.scale.x;
+      $('sRot').value = Math.round(it.group.rotation.y / D2R);
+      $('sHeight').value = it.group.position.y;
+      setOut('oScale', it.group.scale.x, 2);
+      setOut('oRot', it.group.rotation.y / D2R, 0);
+      setOut('oHeight', it.group.position.y, 2);
+    }
+  }
+
+  function select(it) { selected = it; syncSelectedUI(); }
+
+  function buildList(listId, kind) {
+    const ul = $(listId);
+    items.filter((i) => i.kind === kind).forEach((it) => {
+      const li = document.createElement('li');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = it.group.visible;
+      cb.addEventListener('click', (e) => e.stopPropagation());
+      cb.addEventListener('change', () => {
+        it.group.visible = cb.checked;
+        if (!cb.checked && selected === it) select(null);
+        scheduleSave();
+      });
+      const sp = document.createElement('span');
+      sp.textContent = it.label;
+      li.appendChild(cb); li.appendChild(sp);
+      li.addEventListener('click', () => { if (it.group.visible) select(it); });
+      it.cb = cb; it.row = li;
+      ul.appendChild(li);
+    });
+  }
+  buildList('panels', 'panel');
+  buildList('works', 'work');
+
+  function syncChecks() { items.forEach((it) => { if (it.cb) it.cb.checked = it.group.visible; }); }
+
+  $('sScale').addEventListener('input', (e) => {
+    if (!selected) return;
+    selected.group.scale.setScalar(parseFloat(e.target.value));
+    setOut('oScale', e.target.value, 2); scheduleSave();
+  });
+  $('sRot').addEventListener('input', (e) => {
+    if (!selected) return;
+    selected.group.rotation.y = parseFloat(e.target.value) * D2R;
+    setOut('oRot', e.target.value, 0); scheduleSave();
+  });
+  $('sHeight').addEventListener('input', (e) => {
+    if (!selected) return;
+    selected.group.position.y = parseFloat(e.target.value);
+    setOut('oHeight', e.target.value, 2); scheduleSave();
+  });
+  document.querySelectorAll('#panel input[type=range]').forEach((r) => {
+    r.addEventListener('change', () => r.blur());
+  });
+
+  $('resetItem').addEventListener('click', () => {
+    if (!selected) return;
+    applyItem(selected, stateFor(selected.id, published), true);
+    syncSelectedUI(); syncChecks(); scheduleSave();
+  });
+  $('resetAll').addEventListener('click', () => {
+    applyLayout(published, true);
+    syncChecks(); syncLightUI(); syncSelectedUI(); scheduleSave();
+  });
+  $('focus').addEventListener('click', () => {
+    if (!selected) return;
+    const g = selected.group;
+    const dist = selected.kind === 'panel' ? Math.max(4, selected.w * g.scale.x * 0.65) : 4.5;
+    const ry = g.rotation.y;
+    tween = {
+      t0: performance.now(), dur: 900, from: Object.assign({}, cam),
+      to: { x: g.position.x + Math.sin(ry) * dist, y: 1.6, z: g.position.z + Math.cos(ry) * dist, yaw: ry, pitch: 0 },
+      dyaw: Math.atan2(Math.sin(ry - cam.yaw), Math.cos(ry - cam.yaw))
+    };
+  });
+
+  $('panelFile').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f || !selected || selected.kind !== 'panel') return;
+    const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '-');
+    const url = URL.createObjectURL(f);
+    setPanelImage(selected, url, true);
+    selected.image = 'photos/' + safe;
+    syncSelectedUI();
+    scheduleSave();
+    e.target.value = '';
+  });
+
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => goTo(parseInt(b.dataset.go, 10))));
+  document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => setViewpoint(parseInt(b.dataset.set, 10))));
+
+  function syncLightUI() {
+    $('sSun').value = light.sunAz; setOut('oSun', light.sunAz, 0);
+    $('sShadow').value = light.shadow; setOut('oShadow', light.shadow, 2);
+    $('cCards').checked = !!light.cards;
+  }
+  $('sSun').addEventListener('input', (e) => { light.sunAz = parseFloat(e.target.value); setOut('oSun', light.sunAz, 0); updateLight(); scheduleSave(); });
+  $('sShadow').addEventListener('input', (e) => { light.shadow = parseFloat(e.target.value); setOut('oShadow', light.shadow, 2); updateLight(); scheduleSave(); });
+  $('cGrid').addEventListener('change', (e) => { grid.visible = e.target.checked; });
+  $('cCards').addEventListener('change', (e) => { light.cards = e.target.checked; applyCards(); scheduleSave(); });
+  syncLightUI();
+
+  $('export').addEventListener('click', () => {
+    const text = '/* Published layout. Replace layout.js in the repo with this file and commit. */\nwindow.DOCK_LAYOUT = ' +
+      JSON.stringify(currentLayout(), null, 2) + ';\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+    a.download = 'layout.js';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('discard').addEventListener('click', () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
+    location.href = location.pathname + '?dev';
+  });
+  $('draftNote').textContent = usingDraft ? 'Restored your local draft.' : 'Starting from the published layout.';
+
+  /* ---------- mode switch ---------- */
+
+  function setMode(dev) {
+    if (dev && !devMode) {
+      const d = readDraft();
+      if (d && !usingDraft) { applyLayout(d, true); usingDraft = true; syncChecks(); syncLightUI(); $('draftNote').textContent = 'Restored your local draft.'; }
+    }
+    devMode = dev;
+    document.body.className = dev ? 'dev' : 'view';
+    if (!dev) { select(null); grid.visible = false; $('cGrid').checked = false; }
+    resize();
+  }
+
+  /* ---------- pointer: look around, or move things in dev mode ---------- */
+
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3();
+  let drag = null;
+
+  function setMouse(e) {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+  }
+
+  function findItem(obj) {
+    return items.find((it) => it.pickables.indexOf(obj) !== -1) || null;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    quietHint();
+    if (e.button !== 0) return;
+    let target = null;
+    if (devMode) {
+      setMouse(e);
+      const meshes = [];
+      items.forEach((it) => { if (it.group.visible) it.pickables.forEach((m) => meshes.push(m)); });
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length) target = findItem(hits[0].object);
+    }
+    if (target) {
+      select(target);
+      const off = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(dragPlane, hit)) off.set(target.group.position.x - hit.x, 0, target.group.position.z - hit.z);
+      drag = { type: 'item', item: target, off: off };
+    } else {
+      if (devMode) select(null);
+      drag = { type: 'look', x: e.clientX, y: e.clientY };
+      tween = null;
+    }
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (drag.type === 'look') {
+      cam.yaw -= (e.clientX - drag.x) * 0.0035;
+      cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch - (e.clientY - drag.y) * 0.0035));
+      drag.x = e.clientX; drag.y = e.clientY;
+    } else {
+      setMouse(e);
+      if (raycaster.ray.intersectPlane(dragPlane, hit)) {
+        drag.item.group.position.x = hit.x + drag.off.x;
+        drag.item.group.position.z = hit.z + drag.off.z;
+        scheduleSave();
+      }
+    }
+  });
+  function endDrag() { drag = null; canvas.classList.remove('dragging'); }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', (e) => {
+    if (!devMode || !selected) return;
+    e.preventDefault();
+    const s = Math.min(3, Math.max(0.2, selected.group.scale.x * (e.deltaY < 0 ? 1.05 : 1 / 1.05)));
+    selected.group.scale.setScalar(s);
+    $('sScale').value = s; setOut('oScale', s, 2);
+    scheduleSave();
+  }, { passive: false });
+
+  /* ---------- keyboard ---------- */
+
+  function quietHint() { setTimeout(() => $('hint').classList.add('hide'), 3000); }
+  setTimeout(() => $('hint').classList.add('hide'), 10000);
+
+  window.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox') return;
+    keys[e.code] = true;
+    if (e.code === 'KeyD' && e.shiftKey) { setMode(!devMode); return; }
+    if (e.code === 'KeyF' && !e.shiftKey) {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+      return;
+    }
+    if (e.code === 'Digit1') goTo(0);
+    if (e.code === 'Digit2') goTo(1);
+    if (e.code === 'Digit3') goTo(2);
+    if (e.code.indexOf('Arrow') === 0 && t === document.body) e.preventDefault();
+    quietHint();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { Object.keys(keys).forEach((k) => { keys[k] = false; }); });
+
+  /* ---------- size, loop ---------- */
+
+  function resize() {
+    const w = window.innerWidth - (devMode ? 310 : 0), h = window.innerHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  let last = performance.now();
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    stepCamera(dt);
+    if (devMode && selected && selected.group.visible) {
+      selBox.setFromObject(selected.group.userData.bounds || selected.group);
+      selBox.visible = true;
+    } else selBox.visible = false;
+    renderer.render(scene, camera);
+  }
+
+  goTo(0, true);
+  resize();
+  syncSelectedUI();
+  requestAnimationFrame(loop);
+  showName(vps[0].name);
+})();

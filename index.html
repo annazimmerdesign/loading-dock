@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dock walkthrough</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="view">
+    <div id="stage"></div>
+
+    <div id="hud">
+      <div id="vpName"></div>
+      <div id="hint">
+        Drag to look &middot; W A S D or arrows to move &middot; Shift to go
+        faster &middot; 1 2 3 jump to a view &middot; F fullscreen
+      </div>
+    </div>
+
+    <aside id="panel">
+      <h1>Dev mode</h1>
+      <p class="hint">
+        Shift + D switches back to view mode. Changes autosave to this browser.
+        Use Save layout to publish them.
+      </p>
+
+      <section>
+        <button id="export">Save layout (layout.js)</button>
+        <p class="hint" id="draftNote"></p>
+        <button id="discard">Discard local draft</button>
+      </section>
+
+      <section>
+        <h2>Panels (photo walls)</h2>
+        <ul id="panels" class="list"></ul>
+        <label class="file"
+          >Image for selected panel
+          <input type="file" id="panelFile" accept="image/*" disabled />
+        </label>
+        <p class="hint" id="panelHint">
+          Select a panel first. After choosing an image, put a copy of the file
+          in the photos folder with the same name, then save the layout.
+        </p>
+      </section>
+
+      <section>
+        <h2>Works</h2>
+        <ul id="works" class="list"></ul>
+        <p class="hint">
+          Click a row or an object to select. Drag an object along the ground.
+          Scroll to scale.
+        </p>
+      </section>
+
+      <section>
+        <h2>Selected: <span id="selName">none</span></h2>
+        <label
+          >Scale <output id="oScale">1.00</output>
+          <input
+            type="range"
+            id="sScale"
+            min="0.2"
+            max="3"
+            step="0.01"
+            value="1"
+          />
+        </label>
+        <label
+          >Rotate <output id="oRot">0</output>
+          <input
+            type="range"
+            id="sRot"
+            min="-180"
+            max="180"
+            step="1"
+            value="0"
+          />
+        </label>
+        <label
+          >Height <output id="oHeight">0.00</output>
+          <input
+            type="range"
+            id="sHeight"
+            min="0"
+            max="3"
+            step="0.01"
+            value="0"
+          />
+        </label>
+        <div class="row">
+          <button id="focus">Go to it</button>
+          <button id="resetItem">Reset this</button>
+        </div>
+        <button id="resetAll">Reset everything to saved layout</button>
+      </section>
+
+      <section>
+        <h2>Views (keys 1 2 3)</h2>
+        <div class="vp">
+          <span>1</span><button data-go="0">Go</button
+          ><button data-set="0">Set to current</button>
+        </div>
+        <div class="vp">
+          <span>2</span><button data-go="1">Go</button
+          ><button data-set="1">Set to current</button>
+        </div>
+        <div class="vp">
+          <span>3</span><button data-go="2">Go</button
+          ><button data-set="2">Set to current</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Light</h2>
+        <label
+          >Sun direction <output id="oSun">30</output>
+          <input
+            type="range"
+            id="sSun"
+            min="-90"
+            max="90"
+            step="1"
+            value="30"
+          />
+        </label>
+        <label
+          >Shadow strength <output id="oShadow">0.35</output>
+          <input
+            type="range"
+            id="sShadow"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.35"
+          />
+        </label>
+        <label class="check"
+          ><input type="checkbox" id="cGrid" /> Floor grid</label
+        >
+        <label class="check"
+          ><input type="checkbox" id="cCards" checked /> Label cards</label
+        >
+      </section>
+    </aside>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="models.js"></script>
+    <script src="layout.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
