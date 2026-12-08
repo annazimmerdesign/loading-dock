@@ -38,12 +38,12 @@
       shelf: { x: 4.3, y: 0, z: -0.5, s: 1, ry: -1.571, v: true },
       reception: { x: 17, y: 0, z: -2.8, s: 1, ry: 0, v: true },
       figure: { x: 2.9, y: 0, z: 2.4, s: 1, ry: 0, v: true },
-      'dock-back': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, w: 9.33, h: 4.6, image: 'photos/dock-back.jpg' },
-      'dock-left': { x: -4.65, y: 0, z: 0.4, s: 1, ry: 1.571, v: true, w: 8.72, h: 4.6, image: 'photos/dock-left.jpg' },
-      'dock-right': { x: 4.65, y: 0, z: 0.4, s: 1, ry: -1.571, v: true, w: 8.89, h: 4.6, image: 'photos/dock-right.jpg' },
-      'studio-back': { x: 17, y: 0, z: -4, s: 1, ry: 0, v: true, w: 5.49, h: 3.7, image: 'photos/studio-back.jpg' },
-      'studio-left': { x: 14.25, y: 0, z: -1.2, s: 1, ry: 1.571, v: true, w: 5.65, h: 3.7, image: 'photos/studio-left.jpg' },
-      'studio-right': { x: 19.75, y: 0, z: -1.2, s: 1, ry: -1.571, v: true, w: 5.45, h: 3.7, image: 'photos/studio-right.jpg' }
+      'dock-back': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, w: 9.33, h: 7.0, image: 'photos/dock-back.jpg' },
+      'dock-left': { x: -4.65, y: 0, z: 0.4, s: 1, ry: 1.571, v: true, w: 8.72, h: 6.54, image: 'photos/dock-left.jpg' },
+      'dock-right': { x: 4.65, y: 0, z: 0.4, s: 1, ry: -1.571, v: true, w: 8.89, h: 6.67, image: 'photos/dock-right.jpg' },
+      'studio-back': { x: 17, y: 0, z: -4, s: 1, ry: 0, v: true, w: 7.89, h: 5.92, image: 'photos/studio-back.jpg' },
+      'studio-left': { x: 14.25, y: 0, z: -1.2, s: 1, ry: 1.571, v: false, w: 5.65, h: 3.7, image: 'photos/studio-left.jpg' },
+      'studio-right': { x: 19.75, y: 0, z: -1.2, s: 1, ry: -1.571, v: false, w: 5.45, h: 3.7, image: 'photos/studio-right.jpg' }
     },
     viewpoints: [
       { name: 'The dock, from the street', pos: [0, 1.6, 4.2], yaw: 0, pitch: 0 },
