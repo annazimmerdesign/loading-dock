@@ -28,27 +28,27 @@
 
   const DEFAULT = {
     items: {
-      gaffney: { x: -5.2, y: 0, z: -3.4, s: 1, ry: 0, v: true },
-      drozd: { x: -2.3, y: 0, z: -1.6, s: 1, ry: 0, v: true },
-      stolen: { x: 1.0, y: 0, z: -3.2, s: 1, ry: 0, v: true },
-      sg: { x: 3.6, y: 0, z: -3.3, s: 1, ry: 0, v: true },
-      photo: { x: -6.4, y: 0, z: 0.5, s: 1, ry: Math.PI / 2, v: true },
-      sucari: { x: 2.2, y: 0, z: 0.6, s: 1, ry: 0, v: true },
-      lamp: { x: -0.6, y: 0, z: 0.2, s: 1, ry: 0, v: true },
-      shelf: { x: 6.0, y: 0, z: -3.4, s: 1, ry: 0, v: true },
-      reception: { x: 19.5, y: 0, z: -2.6, s: 1, ry: 0, v: true },
-      figure: { x: 3.8, y: 0, z: 3.0, s: 1, ry: 0, v: true },
-      'dock-back': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, w: 14, h: 4.2, image: null },
-      'dock-left': { x: -7, y: 0, z: 0, s: 1, ry: Math.PI / 2, v: true, w: 8, h: 4.2, image: null },
-      'dock-right': { x: 7, y: 0, z: 0, s: 1, ry: -Math.PI / 2, v: true, w: 8, h: 4.2, image: null },
-      'studio-back': { x: 20, y: 0, z: -4, s: 1, ry: 0, v: true, w: 10, h: 3.2, image: null },
-      'studio-left': { x: 15, y: 0, z: 0, s: 1, ry: Math.PI / 2, v: true, w: 8, h: 3.2, image: null },
-      'studio-right': { x: 25, y: 0, z: 0, s: 1, ry: -Math.PI / 2, v: true, w: 8, h: 3.2, image: null }
+      gaffney: { x: -3.3, y: 0, z: -3.5, s: 1, ry: 0, v: true },
+      drozd: { x: -1.6, y: 0, z: 0.2, s: 1, ry: 0, v: true },
+      stolen: { x: 0.2, y: 0, z: -3.4, s: 1, ry: 0, v: true },
+      sg: { x: 3.2, y: 0, z: -3.5, s: 1, ry: 0, v: true },
+      photo: { x: -4.4, y: 0, z: 0.5, s: 1, ry: 1.571, v: true },
+      sucari: { x: 2.0, y: 0, z: 1.8, s: 1, ry: 0, v: true },
+      lamp: { x: 0.8, y: 0, z: 0.8, s: 1, ry: 0, v: true },
+      shelf: { x: 4.3, y: 0, z: -0.5, s: 1, ry: -1.571, v: true },
+      reception: { x: 17, y: 0, z: -2.8, s: 1, ry: 0, v: true },
+      figure: { x: 2.9, y: 0, z: 2.4, s: 1, ry: 0, v: true },
+      'dock-back': { x: 0, y: 0, z: -4, s: 1, ry: 0, v: true, w: 9.33, h: 4.6, image: 'photos/dock-back.jpg' },
+      'dock-left': { x: -4.65, y: 0, z: 0.4, s: 1, ry: 1.571, v: true, w: 8.72, h: 4.6, image: 'photos/dock-left.jpg' },
+      'dock-right': { x: 4.65, y: 0, z: 0.4, s: 1, ry: -1.571, v: true, w: 8.89, h: 4.6, image: 'photos/dock-right.jpg' },
+      'studio-back': { x: 17, y: 0, z: -4, s: 1, ry: 0, v: true, w: 5.49, h: 3.7, image: 'photos/studio-back.jpg' },
+      'studio-left': { x: 14.25, y: 0, z: -1.2, s: 1, ry: 1.571, v: true, w: 5.65, h: 3.7, image: 'photos/studio-left.jpg' },
+      'studio-right': { x: 19.75, y: 0, z: -1.2, s: 1, ry: -1.571, v: true, w: 5.45, h: 3.7, image: 'photos/studio-right.jpg' }
     },
     viewpoints: [
-      { name: 'The dock, from the street', pos: [0, 1.6, 8], yaw: 0, pitch: 0 },
-      { name: 'The dock, from the left', pos: [-6, 1.6, 5], yaw: -0.93, pitch: 0 },
-      { name: 'The studio', pos: [20, 1.6, 7], yaw: 0, pitch: 0 }
+      { name: 'The dock, from the street', pos: [0, 1.6, 4.2], yaw: 0, pitch: 0 },
+      { name: 'The dock, from the left', pos: [-3.4, 1.6, 3.8], yaw: -0.75, pitch: 0 },
+      { name: 'The studio', pos: [17, 1.6, 1.2], yaw: 0, pitch: 0 }
     ],
     light: { sunAz: 30, shadow: 0.5, cards: true }
   };
