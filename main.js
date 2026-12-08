@@ -3,6 +3,13 @@
 
   const $ = (id) => document.getElementById(id);
   const M = window.DockModels;
+  if (!M || !window.THREE) {
+    document.body.insertAdjacentHTML('beforeend',
+      '<p style="position:fixed;left:20px;top:20px;color:#fff;font:14px sans-serif">Something did not load: ' +
+      (!window.THREE ? 'three.js (check your internet connection). ' : '') +
+      (!M ? 'models.js (it must sit next to index.html).' : '') + '</p>');
+    return;
+  }
   const params = new URLSearchParams(location.search);
   const isFile = location.protocol === 'file:';
   const DRAFT_KEY = 'dockWalkthroughDraft.v1';
@@ -55,14 +62,11 @@
   }
   const published = (window.DOCK_LAYOUT && typeof window.DOCK_LAYOUT === 'object') ? window.DOCK_LAYOUT : null;
 
-  let devMode = params.has('dev');
+  // The page always opens in view mode. Dev mode needs the access word (see requestDev).
+  let devMode = false;
   let usingDraft = false;
-  let source = published;
-  if (devMode) {
-    const d = readDraft();
-    if (d) { source = d; usingDraft = true; }
-  }
-  document.body.className = devMode ? 'dev' : 'view';
+  const source = published;
+  document.body.className = 'view';
 
   function stateFor(id, src) {
     return Object.assign({}, DEFAULT.items[id], (src && src.items && src.items[id]) || {});
@@ -167,7 +171,7 @@
       new THREE.MeshBasicMaterial({ map: M.placeholderTex(p.label, p.tint), side: THREE.DoubleSide })
     );
     g.add(mesh);
-    const it = { id: p.id, label: p.label, kind: 'panel', mesh: mesh, w: 8, h: 4, image: null };
+    const it = { id: p.id, label: p.label, kind: 'panel', mesh: mesh, w: 8, h: 4, image: null, placeholder: mesh.material.map };
     register(it, g, true);
   });
 
@@ -178,8 +182,9 @@
     it.mesh.position.y = it.h / 2;
   }
 
+  const localPreview = {};   // 'photos/name.jpg' -> blob URL, for images chosen this session
+
   function setPanelImage(it, src, fitAspect) {
-    it.image = src;
     if (!src) return;
     loader.load(src, (t) => {
       t.encoding = THREE.sRGBEncoding;
@@ -190,7 +195,8 @@
         it.h = Math.round(it.w * t.image.height / t.image.width * 100) / 100;
         sizePanel(it);
         if (selected === it) syncSelectedUI();
-        scheduleSave();
+        saveDraft();
+        commitHistory(true);
       }
     }, undefined, () => { console.warn('Could not load', src); });
   }
@@ -205,8 +211,7 @@
       sizePanel(it);
       if (loadImages) {
         if (st.image && !isFile) setPanelImage(it, st.image, false);
-        else if (st.image && isFile) { it.image = st.image; }
-        else it.image = null;
+        it.image = st.image || null;
       }
     }
   }
@@ -242,17 +247,92 @@
   /* ---------- autosave (dev mode only) ---------- */
 
   let saveTimer = null;
+
+  function saveDraft() {
+    if (!devMode) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(currentLayout()));
+      $('draftNote').textContent = 'Draft autosaved in this browser.';
+    } catch (e) {
+      $('draftNote').textContent = 'Could not autosave (browser storage blocked). Use Save layout.';
+    }
+  }
+
   function scheduleSave() {
     if (!devMode) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(currentLayout()));
-        $('draftNote').textContent = 'Draft autosaved in this browser.';
-      } catch (e) {
-        $('draftNote').textContent = 'Could not autosave (browser storage blocked). Use Save layout.';
+    saveTimer = setTimeout(() => { saveDraft(); if (!drag) commitHistory(); }, 450);
+  }
+
+  /* ---------- undo / redo (dev mode) ---------- */
+
+  const undoStack = [];
+  const redoStack = [];
+  let lastSnap = null;
+
+  function snap() { return JSON.stringify(currentLayout()); }
+
+  function updateHistoryButtons() {
+    $('undoBtn').disabled = !undoStack.length;
+    $('redoBtn').disabled = !redoStack.length;
+  }
+
+  function histInit() { lastSnap = snap(); undoStack.length = 0; redoStack.length = 0; updateHistoryButtons(); }
+
+  // merge = true folds the change into the last step (used when an image finishes loading)
+  function commitHistory(merge) {
+    if (!devMode || lastSnap === null) return;
+    const now = snap();
+    if (now === lastSnap) return;
+    if (!merge) {
+      undoStack.push(lastSnap);
+      if (undoStack.length > 100) undoStack.shift();
+      redoStack.length = 0;
+    }
+    lastSnap = now;
+    updateHistoryButtons();
+  }
+
+  function restoreSnapshot(text) {
+    const d = JSON.parse(text);
+    items.forEach((it) => {
+      const st = stateFor(it.id, d);
+      applyItem(it, st, false);
+      if (it.kind === 'panel') {
+        const img = st.image || null;
+        if (img !== it.image) {
+          if (!img) { it.mesh.material.map = it.placeholder; it.mesh.material.needsUpdate = true; }
+          else setPanelImage(it, localPreview[img] || img, false);
+          it.image = img;
+        }
       }
-    }, 400);
+    });
+    const lt = lightFor(d);
+    light.sunAz = lt.sunAz; light.shadow = lt.shadow; light.cards = lt.cards;
+    updateLight(); applyCards();
+    vps = JSON.parse(JSON.stringify(viewpointsFor(d)));
+    syncChecks(); syncLightUI(); syncSelectedUI();
+    lastSnap = text;
+    saveDraft();
+    updateHistoryButtons();
+  }
+
+  function undo() {
+    clearTimeout(saveTimer);
+    commitHistory();
+    if (!undoStack.length) return;
+    redoStack.push(lastSnap);
+    restoreSnapshot(undoStack.pop());
+    showName('Undo');
+  }
+
+  function redo() {
+    clearTimeout(saveTimer);
+    commitHistory();
+    if (!redoStack.length) return;
+    undoStack.push(lastSnap);
+    restoreSnapshot(redoStack.pop());
+    showName('Redo');
   }
 
   /* ---------- camera movement and viewpoints ---------- */
@@ -416,10 +496,12 @@
     if (!f || !selected || selected.kind !== 'panel') return;
     const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '-');
     const url = URL.createObjectURL(f);
+    localPreview['photos/' + safe] = url;
     setPanelImage(selected, url, true);
     selected.image = 'photos/' + safe;
     syncSelectedUI();
-    scheduleSave();
+    saveDraft();
+    commitHistory();
     e.target.value = '';
   });
 
@@ -459,11 +541,61 @@
       const d = readDraft();
       if (d && !usingDraft) { applyLayout(d, true); usingDraft = true; syncChecks(); syncLightUI(); $('draftNote').textContent = 'Restored your local draft.'; }
     }
+    const wasDev = devMode;
     devMode = dev;
     document.body.className = dev ? 'dev' : 'view';
+    if (dev && !wasDev) histInit();
     if (!dev) { select(null); grid.visible = false; $('cGrid').checked = false; }
     resize();
   }
+
+
+  /* ---------- access word for dev mode ---------- */
+  // A light lock so visitors do not edit by accident. The word is stored only as a hash, but this
+  // is client-side code, so it will not stop someone determined. To change the word, open the
+  // browser console, run hashWord('your new word'), and paste the result into ACCESS_HASH.
+  const ACCESS_HASH = 'u1ifhmwzid';
+
+  function hashWord(str) {
+    str = String(str).toLowerCase().trim().replace(/\s+/g, ' ');
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  window.hashWord = hashWord;
+
+  function isUnlocked() { try { return sessionStorage.getItem('dockUnlocked') === '1'; } catch (e) { return false; } }
+  function markUnlocked() { try { sessionStorage.setItem('dockUnlocked', '1'); } catch (e) { /* ignore */ } }
+
+  function closeGate() { $('gate').hidden = true; $('gateWord').value = ''; $('gateMsg').textContent = ''; canvas.focus(); }
+
+  function requestDev() {
+    if (isUnlocked()) { setMode(true); return; }
+    $('gate').hidden = false;
+    $('gateMsg').textContent = '';
+    setTimeout(() => $('gateWord').focus(), 30);
+  }
+
+  $('gateForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (hashWord($('gateWord').value) === ACCESS_HASH) {
+      markUnlocked(); closeGate(); setMode(true);
+    } else {
+      $('gateMsg').textContent = 'That is not the word.';
+      $('gateWord').select();
+    }
+  });
+  $('gateCancel').addEventListener('click', closeGate);
+  $('editBtn').addEventListener('click', requestDev);
+  $('undoBtn').addEventListener('click', undo);
+  $('redoBtn').addEventListener('click', redo);
+  $('gateWord').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGate(); });
 
   /* ---------- pointer: look around, or move things in dev mode ---------- */
 
@@ -524,7 +656,12 @@
       }
     }
   });
-  function endDrag() { drag = null; canvas.classList.remove('dragging'); }
+  function endDrag() {
+    const was = drag;
+    drag = null;
+    canvas.classList.remove('dragging');
+    if (was && was.type === 'item') { saveDraft(); commitHistory(); }
+  }
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
 
@@ -545,8 +682,13 @@
   window.addEventListener('keydown', (e) => {
     const t = e.target;
     if (t && t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox') return;
-    keys[e.code] = true;
-    if (e.code === 'KeyD' && e.shiftKey) { setMode(!devMode); return; }
+    if ((e.metaKey || e.ctrlKey) && devMode && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+      e.preventDefault();
+      if (e.code === 'KeyY' || e.shiftKey) redo(); else undo();
+      return;
+    }
+    if (!e.metaKey && !e.ctrlKey) keys[e.code] = true;
+    if (e.code === 'KeyD' && e.shiftKey) { if (devMode) setMode(false); else requestDev(); return; }
     if (e.code === 'KeyF' && !e.shiftKey) {
       if (document.fullscreenElement) document.exitFullscreen();
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
@@ -586,6 +728,7 @@
 
   goTo(0, true);
   resize();
+  if (params.has('dev')) requestDev();
   syncSelectedUI();
   requestAnimationFrame(loop);
   showName(vps[0].name);

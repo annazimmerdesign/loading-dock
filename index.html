@@ -17,6 +17,27 @@
       </div>
     </div>
 
+    <button id="editBtn" type="button" title="Edit (needs the word)">
+      Edit
+    </button>
+
+    <div id="gate" hidden>
+      <form id="gateForm" autocomplete="off">
+        <label for="gateWord">Edit access</label>
+        <input
+          id="gateWord"
+          type="password"
+          autocomplete="off"
+          placeholder="Enter the word"
+        />
+        <div class="row">
+          <button type="submit">Enter</button
+          ><button type="button" id="gateCancel">Cancel</button>
+        </div>
+        <p id="gateMsg"></p>
+      </form>
+    </div>
+
     <aside id="panel">
       <h1>Dev mode</h1>
       <p class="hint">
@@ -25,6 +46,13 @@
       </p>
 
       <section>
+        <div class="row">
+          <button id="undoBtn" disabled>Undo</button
+          ><button id="redoBtn" disabled>Redo</button>
+        </div>
+        <p class="hint">
+          Cmd + Z to undo, Shift + Cmd + Z to redo (Ctrl on Windows).
+        </p>
         <button id="export">Save layout (layout.js)</button>
         <p class="hint" id="draftNote"></p>
         <button id="discard">Discard local draft</button>
